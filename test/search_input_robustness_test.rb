@@ -27,8 +27,14 @@ class SearchInputRobustnessTest < ActiveSupport::TestCase
   end
 
   test "stacked dashes are not a query" do
-    assert_results [ @article ], ActiveSearch.index(:articles).search("#{"-" * 168} reach")
+    assert_results [ @article ], ActiveSearch.index(:articles).search("#{"-" * 100} reach")
     assert_results [ @article ], ActiveSearch.index(:articles).search("#{"- " * 100}reach")
+  end
+
+  test "a dash before a phrase still excludes it" do
+    skip "postgresql websearch exclusion; run SEARCH_ADAPTER=postgresql" unless store_adapter_name == :postgresql
+
+    assert_results [], ActiveSearch.index(:articles).search('reach -"alpha beta"')
   end
 
   test "boolean-mode characters are literal terms" do

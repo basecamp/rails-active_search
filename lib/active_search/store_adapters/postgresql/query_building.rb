@@ -40,10 +40,10 @@ module ActiveSearch
 
           # websearch_to_tsquery parses the user's own phrases, -exclusions and OR. It reads every
           # dash before a word as a NOT, and a few dozen stacked ("- - - rails") exceed the tsquery
-          # depth limit, so dashes that don't start a word are dropped.
+          # depth limit, so dashes that don't start a word or a -"phrase" are dropped.
           def build_tsquery(model, query_context)
             conn = model.connection
-            query = query_context.query.to_s.gsub(/-(?![[:word:]])/, "")
+            query = query_context.query.to_s.gsub(/-(?![[:word:]"])/, "")
             "websearch_to_tsquery('english', #{conn.quote(query)})"
           end
       end
