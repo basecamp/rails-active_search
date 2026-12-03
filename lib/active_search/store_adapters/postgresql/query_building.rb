@@ -38,9 +38,10 @@ module ActiveSearch
               .where(Arel.sql("(#{vector_cols}) @@ #{tsquery}"))
           end
 
-          # A quoted phrase or a word with the punctuation attached to it (captured, kept as is), or
-          # a run of other characters holding dashes, which websearch_to_tsquery reads as NOTs.
-          NOT_PREFIX = /("[^"]*"?|[[:word:]]+[^[:word:]"\s]*)|[^[:word:]"]*-[^[:word:]"]*/
+          # A quoted phrase or a term (captured, kept as is), or a run of dashes, spaces and the
+          # operators !&|()< that websearch_to_tsquery skips between terms, reading each dash as a
+          # NOT. Any other character starts a term, which runs to a space, quote or operator.
+          NOT_PREFIX = /("[^"]*"?|[^\s"!&|()<-][^\s"!&|()<]*)|[\s!&|()<-]*-[\s!&|()<-]*/
 
           # websearch_to_tsquery parses the user's own phrases, -exclusions and OR. It reads each dash
           # that starts a term as a NOT, and a few dozen stacked ("-----rails", "- - - rails")

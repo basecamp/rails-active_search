@@ -53,6 +53,7 @@ class SearchInputRobustnessTest < ActiveSupport::TestCase
     assert_results [ @article ], ActiveSearch.index(:articles).search("--reach")
     assert_results [], ActiveSearch.index(:articles).search("alpha - reach")
     assert_results [], ActiveSearch.index(:articles).search("- -")
+    assert_results [], ActiveSearch.index(:articles).search("alpha#{"(-" * 101}reach")
   end
 
   test "boolean-mode characters are literal terms" do
