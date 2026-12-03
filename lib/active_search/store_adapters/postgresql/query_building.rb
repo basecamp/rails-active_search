@@ -38,14 +38,26 @@ module ActiveSearch
               .where(Arel.sql("(#{vector_cols}) @@ #{tsquery}"))
           end
 
-          STRAY_DASH = /-(?![[:word:]"])/
+          # A quoted phrase or a word with the punctuation attached to it (captured, kept as is), or
+          # a run of other characters holding dashes, which websearch_to_tsquery reads as NOTs.
+          NOT_PREFIX = /("[^"]*"?|[[:word:]][^[:word:]"\s]*)|[^[:word:]"]*-[^[:word:]"]*/
 
-          # websearch_to_tsquery parses the user's own phrases, -exclusions and OR. It reads every
-          # dash before a word as a NOT, and a few dozen stacked ("- - - rails") exceed the tsquery
-          # depth limit, so dashes that don't start a word or a -"phrase" are dropped.
+          # websearch_to_tsquery parses the user's own phrases, -exclusions and OR. It reads each dash
+          # that starts a term as a NOT, and a few dozen stacked ("-----rails", "- - - rails")
+          # exceed the tsquery depth limit, so each run collapses to the one NOT or none it amounts to.
           def build_tsquery(model, query_context)
-            query = query_context.query.to_s.gsub(STRAY_DASH, "")
+            query = collapse_stacked_nots(query_context.query.to_s)
             "websearch_to_tsquery('english', #{model.connection.quote(query)})"
+          end
+
+          def collapse_stacked_nots(query)
+            query.gsub(NOT_PREFIX) do |match|
+              dashes = match.count("-")
+
+              if $1 || dashes < 2 then match
+              else dashes.odd? ? " -" : " "
+              end
+            end
           end
       end
     end
