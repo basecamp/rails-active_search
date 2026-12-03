@@ -38,11 +38,26 @@ module ActiveSearch
               .where(Arel.sql("(#{vector_cols}) @@ #{tsquery}"))
           end
 
-          # websearch_to_tsquery parses the user's own phrases, -exclusions and OR, so the query
-          # goes through unchanged.
+          # A quoted phrase or a term (captured, kept as is), or a run of dashes, spaces and the
+          # operators !&|()< that websearch_to_tsquery skips between terms, reading each dash as a
+          # NOT. Any other character starts a term, which runs to a space, quote or operator.
+          NOT_PREFIX = /("[^"]*"?|[^\s"!&|()<-][^\s"!&|()<]*)|[\s!&|()<-]*-[\s!&|()<-]*/
+
+          # websearch_to_tsquery parses the user's own phrases, -exclusions and OR. It reads each dash
+          # that starts a term as a NOT, and a few dozen stacked ("-----rails", "- - - rails")
+          # exceed the tsquery depth limit, so each run collapses to the one NOT or none it amounts to.
           def build_tsquery(model, query_context)
-            conn = model.connection
-            "websearch_to_tsquery('english', #{conn.quote(query_context.query.to_s)})"
+            query = collapse_stacked_nots(query_context.query.to_s)
+            "websearch_to_tsquery('english', #{model.connection.quote(query)})"
+          end
+
+          def collapse_stacked_nots(query)
+            query.gsub(NOT_PREFIX) do |match|
+              dashes = match.count("-")
+              next match if $1 || dashes < 2
+
+              dashes.odd? ? " -" : " "
+            end
           end
       end
     end
