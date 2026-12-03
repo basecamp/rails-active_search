@@ -38,11 +38,13 @@ module ActiveSearch
               .where(Arel.sql("(#{vector_cols}) @@ #{tsquery}"))
           end
 
-          # websearch_to_tsquery parses the user's own phrases, -exclusions and OR, so the query
-          # goes through unchanged.
+          # websearch_to_tsquery parses the user's own phrases, -exclusions and OR. It reads every
+          # dash before a word as a NOT, and a few dozen stacked ("- - - rails") exceed the tsquery
+          # depth limit, so dashes that don't start a word are dropped.
           def build_tsquery(model, query_context)
             conn = model.connection
-            "websearch_to_tsquery('english', #{conn.quote(query_context.query.to_s)})"
+            query = query_context.query.to_s.gsub(/-(?![[:word:]])/, "")
+            "websearch_to_tsquery('english', #{conn.quote(query)})"
           end
       end
     end

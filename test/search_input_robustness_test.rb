@@ -26,6 +26,11 @@ class SearchInputRobustnessTest < ActiveSupport::TestCase
     assert_results [ @article ], ActiveSearch.index(:articles).search('reach "today')
   end
 
+  test "stacked dashes are not a query" do
+    assert_results [ @article ], ActiveSearch.index(:articles).search("#{"-" * 168} reach")
+    assert_results [ @article ], ActiveSearch.index(:articles).search("#{"- " * 100}reach")
+  end
+
   test "boolean-mode characters are literal terms" do
     skip "mysql boolean-mode leak; run SEARCH_ADAPTER=mysql" unless store_adapter_name == :mysql
 
