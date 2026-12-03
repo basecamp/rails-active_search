@@ -40,7 +40,7 @@ module ActiveSearch
 
           # A quoted phrase or a word with the punctuation attached to it (captured, kept as is), or
           # a run of other characters holding dashes, which websearch_to_tsquery reads as NOTs.
-          NOT_PREFIX = /("[^"]*"?|[[:word:]][^[:word:]"\s]*)|[^[:word:]"]*-[^[:word:]"]*/
+          NOT_PREFIX = /("[^"]*"?|[[:word:]]+[^[:word:]"\s]*)|[^[:word:]"]*-[^[:word:]"]*/
 
           # websearch_to_tsquery parses the user's own phrases, -exclusions and OR. It reads each dash
           # that starts a term as a NOT, and a few dozen stacked ("-----rails", "- - - rails")
@@ -53,10 +53,9 @@ module ActiveSearch
           def collapse_stacked_nots(query)
             query.gsub(NOT_PREFIX) do |match|
               dashes = match.count("-")
+              next match if $1 || dashes < 2
 
-              if $1 || dashes < 2 then match
-              else dashes.odd? ? " -" : " "
-              end
+              dashes.odd? ? " -" : " "
             end
           end
       end
