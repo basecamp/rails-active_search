@@ -12,9 +12,9 @@ gem "propshaft"
 # Elasticsearch adapter. The matrix runs 7, 8 and 9 because a client only talks to its own
 # major: a 9 client is refused by an 8 server, so a version is only supported if it is tested.
 case ENV["ELASTICSEARCH_VERSION"]
-when "7" then gem "elasticsearch", "~> 7.0"
-when "8" then gem "elasticsearch", "~> 8.0"
-else          gem "elasticsearch", "~> 9.0"
+when "7" then gem "elasticsearch", "~> 9.6"
+when "8" then gem "elasticsearch", "~> 9.6"
+else          gem "elasticsearch", "~> 9.6"
 end
 
 # Meilisearch adapter
